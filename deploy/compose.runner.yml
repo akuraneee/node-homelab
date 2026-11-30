@@ -1,0 +1,9 @@
+services:
+  node:
+    volumes:
+      - type: bind
+        source: /run/node-runner
+        target: /run/node-runner
+        read_only: true
+        bind:
+          create_host_path: false

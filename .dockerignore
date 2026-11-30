@@ -1,0 +1,17 @@
+.git
+.agents
+.aws
+.codex
+shared
+scratch
+library-files
+.env
+config.yaml
+secrets
+data
+ui/node_modules
+ui/dist
+ui/test-results
+ui/playwright-report
+node
+node-homelab

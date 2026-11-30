@@ -1,0 +1,15 @@
+#!/sbin/openrc-run
+description="NODE read-only Linux host collector"
+command="/usr/local/bin/node-homelab"
+command_args="collector -config /etc/node/collector.yaml"
+command_user="node-collect:nodeipc"
+supervisor="supervise-daemon"
+respawn_delay=3
+respawn_max=5
+directory="/"
+umask=0077
+
+start_pre() {
+	checkpath -d -m 0750 -o node-collect:nodeipc /run/node-host
+	checkpath -d -m 2750 -o root:nodeipc /var/lib/node-host
+}

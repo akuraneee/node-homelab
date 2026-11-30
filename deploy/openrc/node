@@ -1,0 +1,18 @@
+#!/sbin/openrc-run
+description="NODE web console"
+command="/usr/local/bin/node-homelab"
+command_args="serve -config /etc/node/config.yaml"
+command_user="node-web:nodeipc"
+supervisor="supervise-daemon"
+respawn_delay=3
+respawn_max=5
+directory="/"
+
+depend() {
+	need net
+	use node-host node-runner node-docker
+}
+
+start_pre() {
+	checkpath -d -m 0700 -o node-web:nodeipc /var/lib/node
+}

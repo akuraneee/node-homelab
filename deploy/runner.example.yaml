@@ -1,0 +1,4 @@
+runner_socket: /run/node-runner/runner.sock
+lock_directory: /var/lib/node-runner/locks
+commands: {}
+# Add only command IDs assigned to this execution host. Set their target to local.

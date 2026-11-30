@@ -1,0 +1,15 @@
+#!/sbin/openrc-run
+description="NODE allowlisted host script runner"
+command="/usr/local/bin/node-homelab"
+command_args="runner -config /etc/node/runner.yaml"
+command_user="node-run:nodeipc"
+supervisor="supervise-daemon"
+respawn_delay=3
+respawn_max=5
+directory="/"
+
+start_pre() {
+	checkpath -d -m 0750 -o node-run:nodeipc /run/node-runner
+	checkpath -d -m 0750 -o root:nodeipc /var/lib/node-runner
+	checkpath -d -m 2770 -o node-run:nodeipc /var/lib/node-runner/locks
+}

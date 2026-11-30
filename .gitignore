@@ -1,0 +1,10 @@
+.env
+config.yaml
+secrets/
+data/
+ui/node_modules/
+ui/dist/
+/node
+/node-homelab
+playwright-report/
+test-results/
