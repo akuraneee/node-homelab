@@ -1,74 +1,17 @@
 services:
   node:
     build: .
-    image: node-homelab:local
     restart: unless-stopped
-    init: true
     read_only: true
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
-    environment:
-      NODE_CONFIG: /etc/node/config.yaml
-      NODE_LISTEN: 0.0.0.0:8080
     ports:
-      - "127.0.0.1:${NODE_PORT:-8080}:8080"
+      - "127.0.0.1:8080:8080"
+    environment:
+      NODE_LISTEN: "0.0.0.0:8080"
+      NODE_ADMIN_PASSWORD: ${NODE_ADMIN_PASSWORD:?Set a private administrator password of at least 12 bytes}
     volumes:
-      - type: bind
-        source: ${NODE_CONFIG_FILE:-./config.yaml}
-        target: /etc/node/config.yaml
-        read_only: true
-        bind:
-          create_host_path: false
-      - type: bind
-        source: ${NODE_SECRETS_DIR:-./secrets}
-        target: /run/secrets
-        read_only: true
-        bind:
-          create_host_path: false
       - data:/data
-      - docker_bridge:/run/node-docker:ro
-    labels:
-      node.internal: "true"
-    depends_on:
-      docker-bridge:
-        condition: service_healthy
-        restart: true
-    healthcheck:
-      test: [CMD, /usr/local/bin/node, health]
-      interval: 30s
-      timeout: 5s
-      start_period: 15s
-      retries: 3
-
-  docker-bridge:
-    image: node-homelab:local
-    pull_policy: never
-    command: [docker-bridge]
-    restart: unless-stopped
-    init: true
-    network_mode: none
-    read_only: true
-    cap_drop: [ALL]
-    security_opt: [no-new-privileges:true]
-    group_add:
-      - "${DOCKER_GID:-0}"
-    volumes:
-      - type: bind
-        source: ${DOCKER_SOCKET:-/var/run/docker.sock}
-        target: /var/run/docker.sock
-        read_only: true
-        bind:
-          create_host_path: false
-      - docker_bridge:/run/node-docker
-    labels:
-      node.internal: "true"
-    healthcheck:
-      test: [CMD, /usr/local/bin/node, health, -socket, /run/node-docker/bridge.sock]
-      interval: 20s
-      timeout: 5s
-      start_period: 5s
-      retries: 3
 
 volumes:
   data:
-  docker_bridge:

@@ -100,11 +100,20 @@ func Open(c config.Config, db *store.DB) (*Service, error) {
 		s.cf = newCloudflare(c.Auth.Team, c.Auth.Audience)
 		return s, nil
 	}
-	raw, err := os.ReadFile(c.Auth.PasswordHashFile)
-	if err != nil {
-		return nil, fmt.Errorf("password hash file: %w", err)
+	var encoded string
+	var err error
+	if password, supplied := os.LookupEnv("NODE_ADMIN_PASSWORD"); supplied {
+		encoded, err = NewHash(password)
+		if err != nil {
+			return nil, fmt.Errorf("NODE_ADMIN_PASSWORD: %w", err)
+		}
+	} else {
+		raw, err := os.ReadFile(c.Auth.PasswordHashFile)
+		if err != nil {
+			return nil, fmt.Errorf("password hash file: %w", err)
+		}
+		encoded = strings.TrimSpace(string(raw))
 	}
-	encoded := strings.TrimSpace(string(raw))
 	s.password, err = parseHash(encoded)
 	// Bind stored local sessions to the configured administrator credential.
 	s.sessionKey = sha256.Sum256([]byte(c.Auth.User + "\x00" + encoded))

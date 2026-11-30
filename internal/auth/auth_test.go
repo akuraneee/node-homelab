@@ -13,6 +13,8 @@ import (
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
+
+	"node.local/node/internal/config"
 )
 
 func TestCloudflareAuthenticatesSignedApplicationJWT(t *testing.T) {
@@ -108,5 +110,24 @@ func TestPasswordHash(t *testing.T) {
 	}
 	if _, err := NewHash("short"); err == nil {
 		t.Fatal("short password accepted")
+	}
+}
+
+func TestOpenWithComposePassword(t *testing.T) {
+	c, err := config.Load("")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("NODE_ADMIN_PASSWORD", "a-compose-passphrase")
+	service, err := Open(c, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !service.password.verify("a-compose-passphrase") {
+		t.Fatal("configured password did not authenticate")
+	}
+	t.Setenv("NODE_ADMIN_PASSWORD", "")
+	if _, err := Open(c, nil); err == nil {
+		t.Fatal("empty administrator password accepted")
 	}
 }

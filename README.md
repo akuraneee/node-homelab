@@ -2,21 +2,38 @@
 
 NODE is a self-hosted Linux administration console for host metrics, Docker, registered scripts, and interactive SSH. It runs as a Go binary with embedded Svelte assets and SQLite persistence. It is intended for administrators of the host and the configured services.
 
-## Install on your server
+## Quick start
 
-On an Alpine server that still needs Docker, run the following as root. If Docker is already running, verify that `docker compose version` and `docker info` work and continue to the quick start.
+Add this service and volume to your Compose file and set the build path to your NODE checkout. Replace the password expression with your own quoted private passphrase of at least 12 bytes, or set the variable in your Compose environment. Anyone with access to the container configuration can read an inline password.
 
-```sh
-apk add git bash docker docker-cli-compose
-rc-update add docker default
-rc-service docker start
-docker compose version
-docker info
+```yaml
+services:
+  node:
+    build: /path/to/node-homelab
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      NODE_LISTEN: "0.0.0.0:8080"
+      NODE_ADMIN_PASSWORD: ${NODE_ADMIN_PASSWORD:?Set a private administrator password of at least 12 bytes}
+    volumes:
+      - data:/data
+
+volumes:
+  data:
 ```
 
-Clone or copy the NODE source onto the server and run the quick start from that directory. A private GitHub checkout requires an authorized GitHub credential or a deploy key with read access. The privileged setup commands use `sudo` in examples and can also be run directly from a root shell.
+Run `docker compose up -d --build node`, open `http://127.0.0.1:8080`, and sign in as `admin`. The named volume retains dashboard data. With an environment password, restarting the service requires signing in again. From a local checkout, the supplied Compose file builds from the current directory.
 
-## Docker Compose quick start
+The single service runs the dashboard and database. For live host metrics, Docker inventory, actions, or terminal targets, use the advanced deployment below. Existing installations using a mounted config and password hash should select the advanced Compose file to retain their configuration.
+
+## Advanced deployment
+
+From the repository checkout, select the full Compose stack for the commands below.
+
+```sh
+export COMPOSE_FILE=compose.advanced.yml
+```
 
 Use a Linux host with Docker Engine API 1.44 or later and Docker Compose v2. The origin defaults to `http://127.0.0.1:8080`, which works on the server itself or over an SSH port forward. For Android or other network clients, configure an HTTPS origin.
 
@@ -52,7 +69,7 @@ ssh -N -L 8080:127.0.0.1:8080 your-user@your-server
 
 Use a password of at least 12 bytes. Keep `config.yaml` readable by container UID 11080. If using rootless Docker or user namespace remapping, map the container UID and Docker socket GID into the corresponding host IDs. Sign in as the configured user, `admin` by default. For a basic LAN setup without a tunnel, keep the published port on loopback and terminate TLS in a reverse proxy configured for your HTTPS origin. Forward SSE without buffering and allow WebSocket upgrades.
 
-The base Compose file starts the web console and Docker bridge. Enable host metrics by installing the native collector and adding the collector overlay below. The dashboard displays unavailable values until the collector connects. Docker inventories and logs work without the collector.
+The advanced Compose file starts the web console and Docker bridge. Enable host metrics by installing the native collector and adding the collector overlay below. The dashboard displays unavailable values until the collector connects. Docker inventories and logs work without the collector.
 
 ### Docker inventory and controls
 
@@ -95,7 +112,7 @@ rc-service node-host start
 Configure `network_interfaces` with the physical or bonded interfaces you want to count. Configure `mounts` for exact mountpoints, including network filesystems if desired. The collector’s account needs permission to traverse any configured mountpoint. CPU thermal readings depend on the kernel driver, such as `coretemp` for the ProDesk’s Intel processor. Linux MD arrays are discovered through sysfs. The host must already assemble its own arrays.
 
 ```sh
-docker compose -f docker-compose.yml -f deploy/compose.collector.yml up -d --build
+docker compose -f compose.advanced.yml -f deploy/compose.collector.yml up -d --build
 ```
 
 For SMART health and drive temperatures, install `smartmontools` with `apk add smartmontools`. Run the following on the host as a user with the required device access. Use real device names from the target system.
@@ -129,7 +146,7 @@ rc-service node-runner start
 Set `actions_enabled: true`. For commands defined in YAML, register the matching command IDs in NODE’s web configuration. The execution host’s own configuration is authoritative for the executable, args, directory, timeout and lock. Give the runner account only the filesystem and service permissions the registered scripts require. Add the runner overlay alongside the collector overlay if both are used.
 
 ```sh
-docker compose -f docker-compose.yml -f deploy/compose.collector.yml -f deploy/compose.runner.yml up -d --build
+docker compose -f compose.advanced.yml -f deploy/compose.collector.yml -f deploy/compose.runner.yml up -d --build
 ```
 
 Existing cron entries can obtain the same advisory lock before running the script. Install a compatible `flock` on the execution host if needed. Provision shared lock files and permissions for all participating accounts, and keep the lock location on a local filesystem. Example for the music import command.
