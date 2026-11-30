@@ -105,10 +105,15 @@ func Open(ctx context.Context, c config.Config, d *store.DB) (*Service, error) {
 	return &Service{config: c, db: d, ctx: ctx, active: map[string]string{}, live: map[string]*liveRun{}}, nil
 }
 func (s *Service) Wait() { s.wg.Wait() }
-func (s *Service) Commands() []CommandInfo {
+func (s *Service) Commands(ctx context.Context) []CommandInfo {
 	items := make([]CommandInfo, 0, len(s.config.Commands))
 	for id, c := range s.config.Commands {
 		items = append(items, CommandInfo{id, c.Target, c.Timeout})
+	}
+	for _, id := range s.localScripts(ctx) {
+		if c, ok := scriptCommand(id); ok {
+			items = append(items, CommandInfo{id, c.Target, c.Timeout})
+		}
 	}
 	sort.Slice(items, func(i, j int) bool { return items[i].ID < items[j].ID })
 	return items
@@ -142,7 +147,7 @@ func (s *Service) Shortcuts() ([]Shortcut, error) {
 func (s *Service) Save(item Shortcut) (Shortcut, error) {
 	item.Name = strings.TrimSpace(item.Name)
 	item.Category = strings.TrimSpace(item.Category)
-	if _, ok := s.config.Commands[item.Command]; !ok {
+	if _, ok := s.command(item.Command); !ok {
 		return item, ErrUnavailable
 	}
 	if item.Name == "" || len(item.Name) > 96 || len(item.Description) > 512 || len(item.Category) > 64 || item.Position < 0 || item.Position > 100000 {
@@ -250,7 +255,7 @@ func (s *Service) Start(id int64, actor string, confirmed bool) (Run, error) {
 	if item.Confirm && !confirmed {
 		return Run{}, ErrConfirmation
 	}
-	c, ok := s.config.Commands[item.Command]
+	c, ok := s.command(item.Command)
 	if !ok {
 		return Run{}, ErrUnavailable
 	}
@@ -372,7 +377,7 @@ func (s *Service) dispatch(ctx context.Context, id string, c config.Command, run
 		closeTransport = func() { client.Close() }
 	}
 	defer closeTransport()
-	if err := json.NewEncoder(in).Encode(startMessage{id}); err != nil {
+	if err := json.NewEncoder(in).Encode(startMessage{Command: id}); err != nil {
 		return result("failed", "Runner request failed", nil)
 	}
 	finished := make(chan struct{})

@@ -633,7 +633,9 @@ func (s *Server) Handler() http.Handler {
 	}))
 	get("containers/{id}/logs", s.dockerRoute(s.dockerLogs))
 	post("containers/{id}/{op}", s.dockerRoute(s.dockerChange))
-	get("actions/commands", s.actionRoute(func(w http.ResponseWriter, r *http.Request, id auth.Identity) { output(w, 200, s.actions.Commands()) }))
+	get("actions/commands", s.actionRoute(func(w http.ResponseWriter, r *http.Request, id auth.Identity) {
+		output(w, 200, s.actions.Commands(r.Context()))
+	}))
 	get("actions/shortcuts", s.actionRoute(func(w http.ResponseWriter, r *http.Request, id auth.Identity) {
 		v, e := s.actions.Shortcuts()
 		actionReply(w, 200, v, e)

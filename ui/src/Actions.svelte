@@ -25,6 +25,10 @@
   let lastRuns = $derived(new Map([...runs].reverse().map((run) => [run.shortcut, run])));
   let available = $derived(new Set(commands.map((command) => command.id)));
 
+  function commandName(id: string) {
+    return id.startsWith('script:') ? id.slice('script:'.length) : id;
+  }
+
   async function load() {
     try {
       const [shortcuts, choices, history] = await Promise.all([api<Shortcut[]>('actions/shortcuts'), api<Command[]>('actions/commands'), api<Run[]>('actions/runs')]);
@@ -151,14 +155,14 @@
         </article>
       {/each}
     </div>
-  {:else}<div class="empty">{items === null ? (error ? 'Shortcuts unavailable.' : 'Loading shortcuts…') : (commands.length ? 'No shortcuts yet. Add a shortcut to a registered command.' : 'No commands are registered. Add an allowlisted command to the server configuration.')}</div>{/if}
+  {:else}<div class="empty">{items === null ? (error ? 'Shortcuts unavailable.' : 'Loading shortcuts…') : (commands.length ? 'No shortcuts yet. Add a shortcut to a script or registered command.' : 'No commands available. Check the local runner and its script directory, or register a command in YAML.')}</div>{/if}
 </section>
 
 <section class="panel">
   <div class="panel-heading"><span><Clock3 size={15}/> RECENT EXECUTIONS</span></div>
   {#if runs.length}
     <div class="table-scroll"><table><thead><tr><th>Command</th><th>Started</th><th>Status</th><th>Exit code</th><th>Output</th></tr></thead>
-      <tbody>{#each runs as run (run.id)}<tr><th scope="row">{run.command}</th><td>{timestamp(run.started)}</td><td><span class="status-label" class:positive={run.status === 'succeeded'}>{run.status}</span></td><td>{run.exitCode ?? '—'}</td><td><button class="button compact-button" onclick={() => watch(run)}>View log</button></td></tr>{/each}</tbody>
+      <tbody>{#each runs as run (run.id)}<tr><th scope="row">{commandName(run.command)}</th><td>{timestamp(run.started)}</td><td><span class="status-label" class:positive={run.status === 'succeeded'}>{run.status}</span></td><td>{run.exitCode ?? '—'}</td><td><button class="button compact-button" onclick={() => watch(run)}>View log</button></td></tr>{/each}</tbody>
     </table></div>
   {:else}<div class="empty">No scripts have run yet.</div>{/if}
 </section>
@@ -169,9 +173,9 @@
       {#if error}<div class="notice warning" role="alert">{error}</div>{/if}
       <label>Name<input bind:value={draft.name} maxlength="96" required/></label>
       <label>Description<textarea bind:value={draft.description} maxlength="512" rows="3"></textarea></label>
-      <label>Registered command<select bind:value={draft.command} required>
-        {#if !available.has(draft.command)}<option value={draft.command}>{draft.command} (unavailable)</option>{/if}
-        {#each commands as command (command.id)}<option value={command.id}>{command.id} · {command.target}</option>{/each}
+      <label>Script or command<select bind:value={draft.command} required>
+        {#if !available.has(draft.command)}<option value={draft.command}>{commandName(draft.command)} (unavailable)</option>{/if}
+        {#each commands as command (command.id)}<option value={command.id}>{commandName(command.id)} · {command.target}</option>{/each}
       </select></label>
       <div class="form-columns"><label>Category<input bind:value={draft.category} maxlength="64"/></label><label>Icon<select bind:value={draft.icon}>{#each Object.keys(glyphs) as label}<option>{label}</option>{/each}</select></label></div>
       <label class="check"><input type="checkbox" bind:checked={draft.pinned}/> Pin to overview</label>
@@ -187,7 +191,7 @@
   </Modal>
 {/if}
 {#if selected}
-  <Modal title={'EXECUTION / ' + selected.command} onclose={closeLog}>
+  <Modal title={'EXECUTION / ' + commandName(selected.command)} onclose={closeLog}>
     <div class="measure"><span>{streamState} {selected.exitCode == null ? '' : '· exit ' + selected.exitCode}</span>{#if selected.status === 'running'}<button class="button danger compact-button" disabled={pending} onclick={cancel}>Cancel run</button>{/if}</div>
     {#if error}<div class="notice warning" role="alert">{error}</div>{/if}
     <pre class="log-output" bind:this={output} aria-label="Action output">{#each logs as line}<span class:warning-text={line.type === 'stderr'}>{line.text}{line.type === 'complete' ? '\n' : ''}</span>{:else}<span class="muted">{selected.status === 'running' ? 'Waiting for output…' : 'No retained output for this run.'}</span>{/each}</pre>

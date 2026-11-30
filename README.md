@@ -110,7 +110,11 @@ For a fully native installation, provision `node-web` and `node-docker` as separ
 
 ## Registering actions
 
-Add only commands you already maintain. Merge `deploy/actions.example.yaml` into the runner configuration and replace the sample paths. The executable is an absolute path and arguments are fixed YAML strings. Set environment entries in the command definition if a script needs them, such as `HOME` for its dedicated config. The runner executes the exact argument vector without invoking a shell. Browser users can select a registered command, set its presentation, confirmation and pin state, and reorder shortcuts.
+To choose existing scripts directly in the web interface, set `script_directory: /srv/stack/scripts` in the local runner configuration at `/etc/node/runner.yaml`. Enable Actions in the web configuration with `actions_enabled: true`, install the local runner and apply its Compose overlay as described below. Restart the runner when changing its configuration. Open **Actions → Add shortcut** and select a script under **Script or command**. New files appear when you reopen the Actions page. There is no per-script YAML entry for these shortcuts.
+
+Use a dedicated directory containing only scripts approved for NODE. Keep the directory, its parent directories and script files under administrator control, outside `node-run` ownership and write access. Files must be readable and executable by the runner, have a shebang, and use names like `import.sh` (letters, digits, underscores and hyphens before `.sh`). The directory holds up to 1024 entries. Discovery skips symlinks and subdirectories. The runner starts each script from this directory without arguments, with a 30-minute timeout. Its lock is `script-<name-without-.sh>.lock` in the configured lock directory. A cron job that runs the same script can use that lock.
+
+For fixed arguments, custom environments, working directories, timeouts, shared lock names, or SSH targets, register commands in YAML. Merge `deploy/actions.example.yaml` into the runner configuration and replace the sample paths. The executable is an absolute path and arguments are fixed YAML strings. Set environment entries in the command definition if a script needs them, such as `HOME` for its dedicated config. The runner executes the exact argument vector without invoking a shell. Browser users can select scripts or registered commands, set their presentation, confirmation and pin state, and reorder shortcuts.
 
 For a local runner, run these provisioning commands as root. Keep its configuration and executable files writable by the system administrator only.
 
@@ -122,7 +126,7 @@ rc-update add node-runner default
 rc-service node-runner start
 ```
 
-Set `actions_enabled: true` and register the matching command IDs in NODE’s web configuration. The web process needs the command ID, target and metadata. The execution host’s own configuration is authoritative for the executable, args, directory, timeout and lock. Give the runner account only the filesystem and service permissions the registered scripts require. Add the runner overlay alongside the collector overlay if both are used.
+Set `actions_enabled: true`. For commands defined in YAML, register the matching command IDs in NODE’s web configuration. The execution host’s own configuration is authoritative for the executable, args, directory, timeout and lock. Give the runner account only the filesystem and service permissions the registered scripts require. Add the runner overlay alongside the collector overlay if both are used.
 
 ```sh
 docker compose -f docker-compose.yml -f deploy/compose.collector.yml -f deploy/compose.runner.yml up -d --build

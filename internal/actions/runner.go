@@ -39,7 +39,8 @@ func (w boundedWriter) Write(data []byte) (int, error) {
 }
 
 type startMessage struct {
-	Command string `json:"command"`
+	Command     string `json:"command,omitempty"`
+	ListScripts bool   `json:"listScripts,omitempty"`
 }
 type eventWriter struct {
 	stream string
@@ -159,11 +160,20 @@ func Serve(ctx context.Context, c config.Config, in io.Reader, out io.Writer) {
 	if overSocket {
 		_ = conn.SetReadDeadline(time.Time{})
 	}
-	if !hasRequest || json.Unmarshal(scanner.Bytes(), &request) != nil || !config.ID.MatchString(request.Command) {
+	if !hasRequest || json.Unmarshal(scanner.Bytes(), &request) != nil {
 		_ = emit(result("failed", "Invalid runner request", nil))
 		return
 	}
+	if overSocket && request.ListScripts && request.Command == "" {
+		_ = encoder.Encode(listScripts(c.ScriptDirectory))
+		return
+	}
 	command, ok := c.Commands[request.Command]
+	if !ok && overSocket {
+		if _, isScript := scriptCommand(request.Command); isScript && safeScriptDirectory(c.ScriptDirectory) {
+			command, ok = resolveScript(c.ScriptDirectory, request.Command)
+		}
+	}
 	if !ok || command.Target != "local" {
 		_ = emit(result("failed", "Command is not registered on this host", nil))
 		return

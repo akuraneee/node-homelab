@@ -56,6 +56,7 @@ type Config struct {
 	ActionsEnabled    bool               `yaml:"actions_enabled"`
 	RunnerSocket      string             `yaml:"runner_socket"`
 	LockDir           string             `yaml:"lock_directory"`
+	ScriptDirectory   string             `yaml:"script_directory"`
 	TerminalEnabled   bool               `yaml:"terminal_enabled"`
 	TerminalHosts     map[string]Target  `yaml:"terminal_hosts"`
 	ActionHosts       map[string]Target  `yaml:"action_hosts"`
@@ -161,6 +162,10 @@ func (c Config) Validate() error {
 func (c Config) ValidateCommands() error {
 	if !filepath.IsAbs(c.LockDir) {
 		return errors.New("lock_directory must be absolute")
+	}
+	if c.ScriptDirectory != "" && (!filepath.IsAbs(c.ScriptDirectory) ||
+		filepath.Clean(c.ScriptDirectory) != c.ScriptDirectory || c.ScriptDirectory == "/") {
+		return errors.New("script_directory must be a clean absolute path to a dedicated directory")
 	}
 	for id, cmd := range c.Commands {
 		if !ID.MatchString(id) || !ID.MatchString(cmd.Lock) || !filepath.IsAbs(cmd.Executable) ||

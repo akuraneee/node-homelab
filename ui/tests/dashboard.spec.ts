@@ -51,7 +51,9 @@ test('authenticates, protects data, navigates, and signs out', async ({ page, re
 });
 
 test('creates, pins, runs, and audits a registered script', async ({ page }, info) => {
-  test.skip(process.env.NODE_E2E_ACTIONS !== '1', 'Requires the disposable local runner with the print command.');
+  test.skip(process.env.NODE_E2E_ACTIONS !== '1', 'Requires a disposable local runner with an action fixture.');
+  const command = process.env.NODE_E2E_ACTION_COMMAND ?? 'print';
+  const commandName = command.replace(/^script:/, '');
   await page.goto('/actions');
   await page.getByLabel('Username').fill('admin');
   await page.getByLabel('Password').fill(password!);
@@ -59,14 +61,14 @@ test('creates, pins, runs, and audits a registered script', async ({ page }, inf
   await page.getByRole('button', { name: 'Add shortcut' }).click();
   const name = 'Print from ' + info.project.name + ' ' + Date.now();
   await page.getByLabel('Name', { exact: true }).fill(name);
-  await page.getByLabel('Registered command').selectOption('print');
+  await page.getByLabel('Script or command').selectOption(command);
   await page.getByLabel('Pin to overview').check();
   await page.getByRole('button', { name: 'Save shortcut' }).click();
   const action = page.getByRole('article').filter({ hasText: name });
   await expect(action).toBeVisible();
   await action.getByRole('button', { name: 'Run', exact: true }).click();
   await page.getByRole('button', { name: 'Run action' }).click();
-  const execution = page.getByRole('dialog', { name: 'EXECUTION / print' });
+  const execution = page.getByRole('dialog', { name: 'EXECUTION / ' + commandName });
   await expect(execution.getByLabel('Action output')).toContainText('NODE integration fixture');
   await expect(execution.getByText('succeeded · exit 0')).toBeVisible();
   await execution.getByRole('button', { name: 'Close dialog' }).click();
