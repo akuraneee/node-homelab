@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+  <meta name="color-scheme" content="dark">
+  <title>Home Server</title>
+  <link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/vendor/xterm.css">
+  <link rel="stylesheet" href="/assets/style.css">
+  <script defer src="/assets/vendor/xterm.js"></script>
+  <script defer src="/assets/vendor/addon-fit.js"></script>
+  <script type="module" src="/assets/app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand mono" href="/" data-route><img src="/assets/icon.svg" alt="" width="24" height="24"><span id="brand-host">Home Server</span></a>
+      <nav class="tabs" aria-label="Main navigation">
+        <a href="/" data-route>Overview</a>
+        <a href="/scripts" data-route>Scripts</a>
+        <a href="/terminal" data-route>Terminal</a>
+      </nav>
+      <div class="header-meta">
+        <div class="host-status"><span id="host-status" class="status neutral">Checking host</span><time id="header-time" class="muted mono"></time></div>
+        <button id="logout" class="subtle" type="button">Sign out</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" class="frame" tabindex="-1">
+    <p id="app-error" class="notice error" role="alert" hidden></p>
+    <p id="announcer" class="sr-only" role="status"></p>
+
+    <section id="overview" aria-labelledby="overview-title" hidden>
+      <div class="page-heading">
+        <div><h1 id="overview-title">Overview</h1><p class="muted"><span class="mono" id="overview-host">Host</span><span class="separator" aria-hidden="true">/</span><span id="uptime">Uptime —</span></p></div>
+        <div class="update"><span class="muted">Last successful sample</span><time class="mono" id="sample-time">—</time><button id="refresh-metrics" type="button" class="subtle" hidden>Retry</button></div>
+      </div>
+      <p class="sr-only" id="overview-loading">Collecting host metrics.</p>
+      <div class="metrics" id="metric-cards">
+        <article class="metric panel" data-metric="cpu">
+          <div class="metric-header"><h2>CPU</h2><span class="muted mono metric-qualifier">Load</span></div>
+          <div class="metric-value mono"><span data-value>—</span><span class="unit" data-unit>%</span></div>
+          <div class="plot">
+            <canvas tabindex="0" aria-label="CPU history for the last 15 minutes. Use the arrow keys to inspect samples."></canvas>
+            <span class="chart-empty muted" aria-hidden="true">Collecting data</span>
+            <output class="chart-tooltip mono" aria-hidden="true" hidden></output>
+          </div>
+          <div class="metric-footer muted mono"><span>−15 min</span><span>Now</span></div>
+        </article>
+        <article class="metric panel" data-metric="ram">
+          <div class="metric-header"><h2>RAM</h2><span class="muted mono metric-qualifier">Used</span></div>
+          <div class="metric-value mono"><span data-value>—</span><span class="unit" data-unit>GiB</span></div>
+          <div class="metric-extra muted mono" data-extra></div>
+          <div class="plot">
+            <canvas tabindex="0" aria-label="Memory history for the last 15 minutes. Use the arrow keys to inspect samples."></canvas>
+            <span class="chart-empty muted" aria-hidden="true">Collecting data</span>
+            <output class="chart-tooltip mono" aria-hidden="true" hidden></output>
+          </div>
+          <div class="metric-footer muted mono"><span>−15 min</span><span>Now</span></div>
+        </article>
+        <article class="metric panel" data-metric="disk">
+          <div class="metric-header"><h2>Disk</h2><span class="muted mono metric-qualifier">/</span></div>
+          <div class="metric-value mono"><span data-value>—</span><span class="unit" data-unit>GiB</span></div>
+          <div class="metric-extra muted mono" data-extra></div>
+          <div class="plot">
+            <canvas tabindex="0" aria-label="Root filesystem history for the last 15 minutes. Use the arrow keys to inspect samples."></canvas>
+            <span class="chart-empty muted" aria-hidden="true">Collecting data</span>
+            <output class="chart-tooltip mono" aria-hidden="true" hidden></output>
+          </div>
+          <div class="metric-footer muted mono"><span>−15 min</span><span>Now</span></div>
+        </article>
+        <article class="metric panel" data-metric="network">
+          <div class="metric-header"><h2>Network</h2><span id="network-interface" class="muted mono metric-qualifier">Throughput</span></div>
+          <div class="network-values mono">
+            <div><span class="muted">RX</span><span data-rx>—</span></div>
+            <div><span class="muted">TX</span><span data-tx>—</span></div>
+          </div>
+          <div class="plot">
+            <canvas tabindex="0" aria-label="Network history for the last 15 minutes. Use the arrow keys to inspect samples."></canvas>
+            <span class="chart-empty muted" aria-hidden="true">Collecting data</span>
+            <output class="chart-tooltip mono" aria-hidden="true" hidden></output>
+          </div>
+          <div class="metric-footer muted mono"><span>−15 min</span><span>Now</span></div>
+        </article>
+      </div>
+
+      <section class="panel section" aria-labelledby="pinned-heading">
+        <div class="section-header"><h2 id="pinned-heading">Pinned actions</h2><a href="/scripts" data-route>Manage actions</a></div>
+        <div id="pinned-actions" class="rows"></div>
+        <p id="pinned-empty" class="empty muted">Loading actions…</p>
+      </section>
+    </section>
+
+    <section id="scripts" aria-labelledby="scripts-title" hidden>
+      <div class="page-heading">
+        <div><h1 id="scripts-title">Scripts</h1><p class="muted">Saved Bash actions and their run history.</p></div>
+        <button id="new-action" type="button" class="primary">New action</button>
+      </div>
+      <section class="panel section" aria-labelledby="actions-heading">
+        <div class="section-header"><h2 id="actions-heading">Actions</h2></div>
+        <div id="actions" class="rows"></div>
+        <p id="actions-empty" class="empty muted">Loading actions…</p>
+      </section>
+      <section class="panel section" aria-labelledby="history-heading">
+        <div class="section-header"><h2 id="history-heading">Run history</h2></div>
+        <div id="history" class="rows"></div>
+        <p id="history-empty" class="empty muted">Loading run history…</p>
+      </section>
+    </section>
+
+    <section id="run" aria-labelledby="run-title" hidden>
+      <a class="back-link" href="/scripts" data-route>&larr; Back to Scripts</a>
+      <div class="page-heading"><div><h1 id="run-title">Run details</h1></div><span id="run-status" class="status neutral">Loading</span></div>
+      <p id="run-message" class="notice" hidden></p>
+      <dl class="panel run-metadata mono">
+        <div><dt>Started</dt><dd id="run-started">—</dd></div>
+        <div><dt>Duration</dt><dd id="run-duration">—</dd></div>
+        <div><dt>Exit code</dt><dd id="run-exit">—</dd></div>
+      </dl>
+      <section class="panel section" aria-labelledby="output-heading">
+        <div class="section-header"><h2 id="output-heading">Output</h2><label class="inline"><input id="wrap-output" type="checkbox"> Wrap lines</label></div>
+        <p id="output-truncated" class="notice muted" hidden>Earlier output was truncated.</p>
+        <div class="outputs">
+          <div><h3 id="stdout-label">Standard output</h3><pre id="stdout" tabindex="0" aria-labelledby="stdout-label"></pre></div>
+          <div><h3 id="stderr-label">Standard error</h3><pre id="stderr" tabindex="0" aria-labelledby="stderr-label"></pre></div>
+        </div>
+      </section>
+    </section>
+
+    <section id="terminal" aria-labelledby="terminal-title" hidden>
+      <div class="page-heading"><div><h1 id="terminal-title">Terminal</h1><p class="mono muted" id="terminal-host"></p></div><a class="terminal-back" href="/" data-route>Overview</a></div>
+      <div class="terminal-panel panel">
+        <div class="section-header terminal-bar">
+          <span id="terminal-state" class="status neutral" role="status">Disconnected</span>
+          <div class="row-buttons"><button id="terminal-connect" class="primary" type="button">Connect</button><button id="terminal-disconnect" type="button" hidden>Disconnect</button></div>
+        </div>
+        <div id="terminal-area" class="terminal-area">
+          <div id="terminal-placeholder" class="muted">Connect to open an interactive shell on the host.</div>
+          <div id="terminal-screen" aria-label="Interactive terminal" hidden></div>
+        </div>
+        <div class="terminal-footer muted" id="terminal-help" hidden><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>F2</kbd> moves focus to Disconnect.</div>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="action-dialog" aria-labelledby="action-title">
+    <form id="action-form" novalidate>
+      <div class="dialog-heading"><h2 id="action-title">New action</h2><button class="subtle close-dialog" type="button" aria-label="Close action editor" data-close>×</button></div>
+      <label>Name <input name="name" required maxlength="80" autocomplete="off"></label>
+      <label>Description <span class="muted">(optional)</span><textarea name="description" rows="2" maxlength="300"></textarea></label>
+      <fieldset>
+        <legend>Script source</legend>
+        <label class="inline"><input type="radio" name="source" value="path" checked> Existing file on the host</label>
+        <label class="inline"><input type="radio" name="source" value="content"> Pasted or uploaded script</label>
+      </fieldset>
+      <div id="path-field">
+        <label>Absolute .sh path <input class="mono" name="path" placeholder="/home/operator/scripts/example.sh" autocomplete="off" spellcheck="false"></label>
+      </div>
+      <div id="content-field" hidden>
+        <label>Script contents <textarea name="script" class="mono editor" rows="7" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"></textarea></label>
+        <div class="upload-row"><button type="button" id="upload-button">Upload .sh file</button><input id="upload" type="file" accept=".sh" hidden><span class="muted" id="upload-info"></span></div>
+      </div>
+      <label class="inline"><input type="checkbox" name="pinned"> Pin to Overview</label>
+      <p id="action-error" class="error" role="alert" hidden></p>
+      <div class="dialog-buttons"><button type="button" data-close>Cancel</button><button type="submit" class="primary">Save action</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="delete-dialog" aria-labelledby="delete-title">
+    <form id="delete-form">
+      <div class="dialog-heading"><h2 id="delete-title">Delete action?</h2></div>
+      <p id="delete-message"></p>
+      <p id="delete-error" class="error" role="alert" hidden></p>
+      <div class="dialog-buttons"><button type="button" data-close autofocus>Cancel</button><button class="danger" type="submit">Delete action</button></div>
+    </form>
+  </dialog>
+</body>
+</html>

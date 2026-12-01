@@ -1,0 +1,33 @@
+services:
+  dashboard:
+    image: homeserver-dashboard:local
+    build: .
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    ports:
+      - "127.0.0.1:${DASHBOARD_PORT:-3000}:3000"
+    environment:
+      APP_ORIGIN: "${APP_ORIGIN:-http://127.0.0.1:3000}"
+      APP_PASSWORD_HASH: "${APP_PASSWORD_HASH:-}"
+      SSH_ADDRESS: "${SSH_ADDRESS:-}"
+      SSH_USER: "${SSH_USER:-}"
+      HOST_LABEL: "${HOST_LABEL:-}"
+      NETWORK_INTERFACE: "${NETWORK_INTERFACE:-}"
+    volumes:
+      - data:/data
+      - type: bind
+        source: ${SSH_KEY_PATH:-./ssh/id_ed25519}
+        target: /run/ssh/id_ed25519
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${SSH_KNOWN_HOSTS_PATH:-./ssh/known_hosts}
+        target: /run/ssh/known_hosts
+        read_only: true
+        bind:
+          create_host_path: false
+volumes:
+  data:

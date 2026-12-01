@@ -1,6 +1,0 @@
-runner_socket: /run/node-runner/runner.sock
-lock_directory: /var/lib/node-runner/locks
-# Optional directory of executable .sh files shown in Actions.
-# script_directory: /srv/stack/scripts
-commands: {}
-# Add only command IDs assigned to this execution host. Set their target to local.

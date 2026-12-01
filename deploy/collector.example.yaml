@@ -1,6 +1,0 @@
-host_socket: /run/node-host/collector.sock
-# Empty mount list discovers / and filesystems backed by /dev devices.
-mounts: []
-# Empty list excludes loopback and common Docker virtual interfaces.
-network_interfaces: []
-smart_snapshot: /var/lib/node-host/smart.json
