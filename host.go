@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"net"
 	"os"
 	"strings"
@@ -80,6 +81,37 @@ func (h *sshHost) connect(ctx context.Context) (*ssh.Client, func(), error) {
 		stopOnCancel()
 		_ = client.Close()
 	}, nil
+}
+
+func (h *sshHost) readCommand(ctx context.Context, command string, limit int64) ([]byte, error) {
+	client, closeClient, err := h.connect(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer closeClient()
+	session, err := client.NewSession()
+	if err != nil {
+		return nil, err
+	}
+	defer session.Close()
+	stdout, err := session.StdoutPipe()
+	if err != nil {
+		return nil, err
+	}
+	if err := session.Start(command); err != nil {
+		return nil, err
+	}
+	raw, err := io.ReadAll(io.LimitReader(stdout, limit+1))
+	if err != nil {
+		return nil, err
+	}
+	if int64(len(raw)) > limit {
+		return nil, errors.New("metrics response exceeded its limit")
+	}
+	if err := session.Wait(); err != nil {
+		return nil, err
+	}
+	return raw, nil
 }
 
 func quoteShell(value string) string {

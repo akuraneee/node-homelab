@@ -4,9 +4,7 @@ import (
 	"bufio"
 	"bytes"
 	"context"
-	"errors"
 	"fmt"
-	"io"
 	"strconv"
 	"strings"
 	"sync"
@@ -51,17 +49,20 @@ type sample struct {
 }
 
 type metricsView struct {
-	State   string   `json:"state"`
-	Latest  *sample  `json:"latest"`
-	History []sample `json:"history"`
+	State   string      `json:"state"`
+	Latest  *sample     `json:"latest"`
+	History []sample    `json:"history"`
+	Storage storageView `json:"storage"`
 }
 
 type metrics struct {
-	mu      sync.Mutex
-	history []sample
-	latest  *sample
-	misses  int
-	refresh chan struct{}
+	mu             sync.Mutex
+	history        []sample
+	latest         *sample
+	misses         int
+	refresh        chan struct{}
+	storage        storageView
+	storageRefresh chan struct{}
 }
 
 func (m *metrics) view() metricsView {
@@ -83,7 +84,13 @@ func (m *metrics) view() metricsView {
 			history = append(history, item)
 		}
 	}
-	return metricsView{State: state, Latest: m.latest, History: history}
+	storage := m.storage
+	if storage.State == "" {
+		storage.State = "initial"
+	} else if storage.Latest != nil && time.Since(storage.Latest.At) >= 2*storageInterval {
+		storage.State = "stale"
+	}
+	return metricsView{State: state, Latest: m.latest, History: history, Storage: storage}
 }
 
 func (m *metrics) poll(ctx context.Context, host *sshHost, nic string) {
@@ -128,31 +135,9 @@ func (m *metrics) poll(ctx context.Context, host *sshHost, nic string) {
 }
 
 func collect(ctx context.Context, host *sshHost, nic string, previous counters) (sample, counters, error) {
-	client, closeClient, err := host.connect(ctx)
+	command := strings.Replace(metricsCommand, "IFACE", quoteShell(nic), 1)
+	raw, err := host.readCommand(ctx, command, 16<<10)
 	if err != nil {
-		return sample{}, counters{}, err
-	}
-	defer closeClient()
-	session, err := client.NewSession()
-	if err != nil {
-		return sample{}, counters{}, err
-	}
-	defer session.Close()
-	stdout, err := session.StdoutPipe()
-	if err != nil {
-		return sample{}, counters{}, err
-	}
-	if err := session.Start(strings.Replace(metricsCommand, "IFACE", quoteShell(nic), 1)); err != nil {
-		return sample{}, counters{}, err
-	}
-	raw, err := io.ReadAll(io.LimitReader(stdout, 16<<10))
-	if err != nil {
-		return sample{}, counters{}, err
-	}
-	if len(raw) >= 16<<10 {
-		return sample{}, counters{}, errors.New("metrics response exceeded its limit")
-	}
-	if err := session.Wait(); err != nil {
 		return sample{}, counters{}, err
 	}
 	return parseMetrics(raw, time.Now().UTC(), previous)

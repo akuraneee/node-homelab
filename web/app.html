@@ -92,6 +92,36 @@
         <div id="pinned-actions" class="rows"></div>
         <p id="pinned-empty" class="empty muted">Loading actions…</p>
       </section>
+
+      <section class="panel section" aria-labelledby="storage-heading">
+        <div class="section-header">
+          <h2 id="storage-heading">Storage</h2>
+          <div class="storage-update">
+            <span id="storage-status" class="status neutral" hidden></span>
+            <time id="storage-time" class="muted mono"></time>
+          </div>
+        </div>
+        <p id="storage-message" class="empty muted">Collecting storage metrics…</p>
+        <div id="storage-details" class="storage-grid" hidden>
+          <section class="storage-group" aria-labelledby="filesystems-heading">
+            <h3 id="filesystems-heading">Local filesystems</h3>
+            <ul id="filesystems" class="storage-list"></ul>
+            <p id="filesystems-empty" class="muted" hidden></p>
+          </section>
+          <div class="storage-devices">
+            <section class="storage-group" aria-labelledby="disks-heading">
+              <h3 id="disks-heading">Disks</h3>
+              <ul id="disks" class="storage-list"></ul>
+              <p id="disks-empty" class="muted" hidden></p>
+            </section>
+            <section class="storage-group" aria-labelledby="raid-heading">
+              <h3 id="raid-heading">Linux MD RAID</h3>
+              <ul id="raid" class="storage-list"></ul>
+              <p id="raid-empty" class="muted" hidden></p>
+            </section>
+          </div>
+        </div>
+      </section>
     </section>
 
     <section id="scripts" aria-labelledby="scripts-title" hidden>

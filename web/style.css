@@ -155,6 +155,19 @@ a, button, input, textarea { transition: background-color 120ms, color 120ms, bo
 .section-header a { color: var(--muted); }
 .section-header a:hover { color: var(--ink); }
 .empty { padding: 16px; }
+.storage-update { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 10px; font-size: 12px; }
+.storage-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.storage-devices { border-inline-start: 1px solid var(--line); }
+.storage-group > h3 { padding: 10px 16px; border-bottom: 1px solid var(--line); }
+.storage-group > p { padding: 10px 16px; }
+.storage-group + .storage-group { border-top: 1px solid var(--line); }
+.storage-list { list-style: none; margin: 0; padding: 0; }
+.storage-list > li { padding: 8px 16px; overflow-wrap: anywhere; }
+.storage-list > li + li { border-top: 1px solid var(--line); }
+.storage-line { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; align-items: baseline; }
+.storage-meter { display: block; width: 100%; height: 8px; margin-block: 4px; accent-color: var(--ink); }
+.raid-members { margin: 6px 0 0; }
+.raid-sync { margin-top: 6px; }
 .row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(112px, 160px) auto; align-items: center; min-height: 52px; gap: 12px; padding: 8px 16px; }
 .row + .row { border-top: 1px solid var(--line); }
 .row-name { display: block; font-weight: 500; overflow-wrap: anywhere; }
@@ -253,6 +266,9 @@ fieldset .inline { display: flex; }
   .network-values { margin-top: 8px; font-size: 12px; }
   .section { margin-top: 16px; }
   .section-header { padding-inline: 10px; }
+  .storage-grid { grid-template-columns: minmax(0, 1fr); }
+  .storage-devices { border-inline-start: 0; border-top: 1px solid var(--line); }
+  .storage-group > h3, .storage-group > p, .storage-list > li { padding-inline: 10px; }
   .row { grid-template-columns: minmax(0, 1fr) auto; gap: 3px 8px; padding: 8px 10px; }
   .row-buttons { grid-column: 2; grid-row: 1 / span 2; }
   .row-status { grid-column: 1; }

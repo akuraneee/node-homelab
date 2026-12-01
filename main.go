@@ -117,6 +117,7 @@ func serve() error {
 	defer stop()
 	a := newApp(ctx, cfg, host, store)
 	go a.metrics.poll(ctx, host, cfg.netInterface)
+	go a.metrics.pollStorage(ctx, host)
 	go store.checkpoint(ctx)
 	server := &http.Server{
 		Addr: cfg.listen, Handler: a.routes(),

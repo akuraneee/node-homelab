@@ -11,6 +11,20 @@ A Go dashboard for one Alpine Linux host. It reads metrics, runs saved Bash scri
 
 Start or restart the app with `docker compose up -d`. Action configuration and the newest 100 completed runs live in the `/data` volume. The dashboard retains up to 128 KiB per output stream per run. It keeps metric history in memory.
 
+## Update an existing installation
+
+Run the update from the existing Compose directory once your Git branch includes it.
+
+```sh
+git pull --ff-only && docker compose up -d --build dashboard
+```
+
+Use the same Compose project name and override files as in the initial deployment. Compose reuses the data volume with saved actions and run history, along with your existing `.env` and SSH keys. If you connected the dashboard to the tunnel network manually with `docker network connect`, reconnect it after Compose recreates the container. Sign in again after the dashboard restarts.
+
+## Monitor storage
+
+**Overview → Storage** shows mounted local filesystems, including the root filesystem, disk capacities and Linux MD software RAID arrays. RAID details include the array level, missing devices, member states and rebuild or check progress when the kernel reports it. Storage refreshes every 15 seconds using the existing SSH account and standard Alpine utilities.
+
 ## Save a script button
 
 Open **Scripts → New action**. Give the button a name such as **Run beets indexing** or **Refresh lyrics via LRCLIB**. Choose **Existing file on the host**, enter the absolute path to your own `.sh` file, and save. Or choose **Pasted or uploaded script** to enter or upload a file of up to 512 KiB. Select **Pin to Overview** to add it to the Overview. Bash runs with the SSH user's permissions and starts in that user's home directory.

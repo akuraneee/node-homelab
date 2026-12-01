@@ -56,7 +56,7 @@ type app struct {
 func newApp(ctx context.Context, cfg config, host *sshHost, store *store) *app {
 	return &app{
 		ctx: ctx, cfg: cfg, host: host, store: store,
-		metrics:  metrics{refresh: make(chan struct{}, 1)},
+		metrics:  metrics{refresh: make(chan struct{}, 1), storageRefresh: make(chan struct{}, 1)},
 		sessions: make(map[string]*loginSession), loginCredits: 6, lastLogin: time.Now(),
 	}
 }
@@ -74,6 +74,9 @@ func (a *app) routes() http.Handler {
 			http.NotFound(w, r)
 			return
 		}
+		if !strings.HasPrefix(name, "vendor/") {
+			w.Header().Set("Cache-Control", "no-cache")
+		}
 		http.ServeFileFS(w, r, assets, name)
 	})))
 	mux.HandleFunc("GET /{$}", a.page)
@@ -89,9 +92,11 @@ func (a *app) routes() http.Handler {
 		sendJSON(w, http.StatusOK, a.metrics.view())
 	}))
 	mux.HandleFunc("POST /api/metrics/refresh", a.api(func(w http.ResponseWriter, r *http.Request, s *loginSession) {
-		select {
-		case a.metrics.refresh <- struct{}{}:
-		default:
+		for _, refresh := range []chan struct{}{a.metrics.refresh, a.metrics.storageRefresh} {
+			select {
+			case refresh <- struct{}{}:
+			default:
+			}
 		}
 		w.WriteHeader(http.StatusAccepted)
 	}))

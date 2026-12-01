@@ -1,4 +1,5 @@
 import {byID, clockTime, dateTime, duration, setStatus, setTime, text} from './shared.js';
+import {updateStorage} from './storage.js';
 
 const windowMS = 15 * 60 * 1000;
 const gib = 2 ** 30;
@@ -160,7 +161,8 @@ export function updateOverview(view) {
   setTime(byID('header-time'), sample?.at, true);
   text(byID('sample-time'), sample ? dateTime(sample.at) : '—');
   if (sample) byID('sample-time').dateTime = sample.at;
-  byID('refresh-metrics').hidden = !['stale', 'unavailable'].includes(view.state);
+  const canRetry = ['stale', 'unavailable'].some((state) => state === view.state || state === view.storage?.state);
+  byID('refresh-metrics').hidden = !canRetry;
   byID('overview-loading').hidden = view.state !== 'initial';
   text(byID('uptime'), sample ? 'Uptime ' + duration(sample.uptime) : 'Uptime —');
   text(cards.cpu.card.querySelector('[data-value]'), sample?.cpu == null ? '—' : fixed(sample.cpu));
@@ -173,4 +175,5 @@ export function updateOverview(view) {
     const state = name === 'network' && sample && !sample.interface ? 'unavailable' : view.state;
     item.chart.update(view.history, state);
   }
+  updateStorage(view.storage);
 }
